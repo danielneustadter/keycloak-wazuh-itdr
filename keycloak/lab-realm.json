@@ -101,6 +101,13 @@
       "serviceAccountClientId": "payroll-api"
     },
     {
+      "username": "it-admin", "enabled": true, "emailVerified": true,
+      "firstName": "IT", "lastName": "Admin", "email": "it-admin@itdr.lab",
+      "credentials": [{ "type": "password", "value": "ItAdmin-Lab-2026!", "temporary": false }],
+      "realmRoles": ["default-roles-lab"],
+      "clientRoles": { "realm-management": ["realm-admin"] }
+    },
+    {
       "username": "alice", "enabled": true, "emailVerified": true,
       "firstName": "Alice", "lastName": "Admin", "email": "alice@itdr.lab",
       "credentials": [{ "type": "password", "value": "Alice-Lab-2026!", "temporary": false }],

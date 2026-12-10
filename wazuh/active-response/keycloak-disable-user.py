@@ -9,6 +9,7 @@ which Wazuh reads back and alerts on (rules 100250/100251).
 """
 import json
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -60,6 +61,7 @@ def main() -> None:
         audit(f"{fields} result=skipped reason=protected_user")
         return
 
+    stage = "token"
     try:
         token = call("POST", f"{base}/realms/{realm}/protocol/openid-connect/token", form={
             "grant_type": "client_credentials",
@@ -67,6 +69,7 @@ def main() -> None:
             "client_secret": conf["client_secret"],
         })["access_token"]
 
+        stage = "find_user"
         query = urllib.parse.urlencode({"username": user, "exact": "true"})
         matches = call("GET", f"{base}/admin/realms/{realm}/users?{query}", token)
         if not matches:
@@ -74,13 +77,16 @@ def main() -> None:
             return
 
         uid = matches[0]["id"]
-        rep = call("GET", f"{base}/admin/realms/{realm}/users/{uid}", token)
-        rep["enabled"] = False
-        call("PUT", f"{base}/admin/realms/{realm}/users/{uid}", token, json_body=rep)
+        stage = "disable"
+        call("PUT", f"{base}/admin/realms/{realm}/users/{uid}", token, json_body={"enabled": False})
+        stage = "logout"
         call("POST", f"{base}/admin/realms/{realm}/users/{uid}/logout", token)
         audit(f"{fields} result=success")
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode(errors="replace")[:160].replace(" ", "_").replace("\n", "")
+        audit(f"{fields} result=failed reason=HTTP{exc.code}@{stage} detail={body}")
     except Exception as exc:  # report every failure into the SIEM
-        audit(f"{fields} result=failed reason={type(exc).__name__}")
+        audit(f"{fields} result=failed reason={type(exc).__name__}@{stage}")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ import time
 
 import requests
 
-from lab import KEYCLOAK, REALM, kc_admin, kc_admin_token, kc_user
+from lab import KEYCLOAK, REALM, kc_admin, kc_realm_admin_token, kc_user
 
 TOKEN_URL = f"{KEYCLOAK}/realms/{REALM}/protocol/openid-connect/token"
 CLIENT = "legacy-portal"  # public client with the password grant enabled
@@ -60,9 +60,9 @@ def brute_force(ip="203.0.113.66", user="dave"):
 
 
 def admin_abuse(ip="203.0.113.200"):
-    """A stolen admin session sets up persistence and weakens defenses."""
-    print(f"[admin-abuse] {ip} acting with admin credentials")
-    token = kc_admin_token(ip)
+    """A phished realm admin account sets up persistence and weakens defenses."""
+    print(f"[admin-abuse] {ip} logged in as it-admin")
+    token = kc_realm_admin_token(ip)
 
     if not kc_user("svc-backup", token):
         kc_admin("POST", "/users", token, ip, json={

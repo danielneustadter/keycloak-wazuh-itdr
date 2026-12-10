@@ -44,12 +44,24 @@ def kc_admin_token(ip=None):
     return r.json()["access_token"]
 
 
+def kc_realm_admin_token(ip=None, username="it-admin", password="ItAdmin-Lab-2026!"):
+    """Token for a realm-level administrator of the lab realm (realm-management/realm-admin)."""
+    headers = {"X-Forwarded-For": ip} if ip else {}
+    r = requests.post(f"{KEYCLOAK}/realms/{REALM}/protocol/openid-connect/token", headers=headers, data={
+        "grant_type": "password", "client_id": "admin-cli", "username": username, "password": password,
+    }, timeout=10)
+    if not r.ok:
+        raise SystemExit(f"realm admin login failed: HTTP {r.status_code} {r.text[:300]}")
+    return r.json()["access_token"]
+
+
 def kc_admin(method, path, token, ip=None, **kwargs):
     headers = {"Authorization": f"Bearer {token}"}
     if ip:
         headers["X-Forwarded-For"] = ip
     r = requests.request(method, f"{KEYCLOAK}/admin/realms/{REALM}{path}", headers=headers, timeout=10, **kwargs)
-    r.raise_for_status()
+    if not r.ok:
+        raise SystemExit(f"{method} {path} failed: HTTP {r.status_code} {r.text[:300]}")
     return r.json() if r.content else None
 
 
