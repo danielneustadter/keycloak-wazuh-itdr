@@ -21,7 +21,7 @@ services:
       # Syslog-style line so the Wazuh pre-decoder extracts program_name=keycloak
       - "--log-file-format=%d{MMM dd HH:mm:ss} keycloak keycloak: [%c] %-5p %s%e%n"
       # Success events (LOGIN, admin events) are logged at DEBUG by the jboss-logging listener
-      - --log-level=INFO,org.keycloak.events:debug
+      - --log-level=INFO,org.keycloak.events:debug,org.keycloak.services.managers:debug,org.keycloak.TokenVerifier:debug,org.keycloak.services.resources.admin:debug
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin

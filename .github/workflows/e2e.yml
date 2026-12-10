@@ -37,6 +37,13 @@ jobs:
       - name: Rule unit tests (logtest)
         run: python tests/test_rules.py
 
+      - name: Responder smoke test
+        run: |
+          echo '{"version":1,"command":"add","parameters":{"alert":{"rule":{"id":"smoke"},"data":{"srcuser":"no-such-user","srcip":"192.0.2.1"}}}}' \
+            | docker compose exec -T wazuh.manager /var/ossec/active-response/bin/keycloak-disable-user.py
+          docker compose exec -T wazuh.manager tail -n 1 /var/ossec/logs/active-responses.log
+          docker compose logs keycloak --since 2m | grep -iE "token|verif|unauthor|401|issuer" | grep -v "org.keycloak.events" | tail -n 20 || true
+
       - name: Run attack simulations
         run: |
           sleep 20  # let logcollector settle on the Keycloak log

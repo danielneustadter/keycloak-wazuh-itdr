@@ -92,7 +92,9 @@ def main() -> None:
         call("POST", f"{base}/admin/realms/{realm}/users/{uid}/logout", token)
         audit(f"{fields} result=success")
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode(errors="replace")[:160].replace(" ", "_").replace("\n", "")
+        body = exc.read().decode(errors="replace")[:160]
+        body += " " + (exc.headers.get("WWW-Authenticate") or "")
+        body = body.strip().replace(" ", "_").replace("\n", "")
         audit(f"{fields} result=failed reason=HTTP{exc.code}@{stage} detail={body}")
     except Exception as exc:  # report every failure into the SIEM
         audit(f"{fields} result=failed reason={type(exc).__name__}@{stage}")
