@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 from playwright.sync_api import sync_playwright
 
-from lab import DASHBOARD, KC_ADMIN, KEYCLOAK, REALM, kc_admin_token, kc_user, search_alerts
+from lab import DASHBOARD, KEYCLOAK, REALM, kc_admin_token, kc_user, search_alerts
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "docs", "screenshots")
 os.makedirs(OUT, exist_ok=True)
@@ -64,27 +64,33 @@ def sso(page):
 
 @step("discover")
 def discover(page):
-    cols = ["rule.id", "rule.level", "rule.description", "data.srcip", "data.srcuser"]
-    page.goto(discover_url("rule.groups:keycloak and rule.level >= 5", cols), wait_until="networkidle")
-    page.wait_for_timeout(15000)
-    shot(page, "04-keycloak-detections")
-    page.goto(discover_url("rule.id:(100213 or 100250)", cols + ["rule.mitre.technique"]), wait_until="networkidle")
-    page.wait_for_timeout(12000)
-    shot(page, "05-takeover-and-response")
+    cols = ["rule.id", "rule.level", "rule.description", "data.srcip", "data.srcuser", "rule.mitre.technique"]
+    views = [
+        ("04-keycloak-detections", "rule.groups:keycloak and rule.level >= 8 and not data.kc_trigger_rule:smoke"),
+        ("05-takeover-and-response", "rule.id:(100210 or 100213 or 100250 or 100204) and data.srcip:203.0.113.66"),
+    ]
+    for name, query in views:
+        page.goto("about:blank")  # force a full load; hash-only changes keep the old query
+        page.goto(discover_url(query, cols), wait_until="networkidle")
+        page.wait_for_timeout(15000)
+        shot(page, name)
 
 
-@step("keycloak admin")
-def keycloak_admin(page):
-    page.goto(f"{KEYCLOAK}/admin/master/console/", wait_until="networkidle")
-    page.fill("#username", KC_ADMIN[0])
-    page.fill("#password", KC_ADMIN[1])
-    page.click("#kc-login")
+@step("keycloak console")
+def keycloak_console(page):
+    """The lab realm's admin console as alice (SOC admin, read-only Keycloak roles)."""
+    console = f"{KEYCLOAK}/admin/{REALM}/console/"
+    page.goto(console, wait_until="networkidle")
+    if page.locator("#username").count():  # already signed in via the dashboard SSO otherwise
+        page.fill("#username", "alice")
+        page.fill("#password", "Alice-Lab-2026!")
+        page.click("#kc-login")
     page.wait_for_timeout(6000)
     dave = kc_user("dave", kc_admin_token())
-    page.goto(f"{KEYCLOAK}/admin/master/console/#/{REALM}/users/{dave['id']}/settings", wait_until="networkidle")
+    page.goto(f"{console}#/{REALM}/users/{dave['id']}/settings", wait_until="networkidle")
     page.wait_for_timeout(5000)
     shot(page, "06-keycloak-dave-disabled")
-    page.goto(f"{KEYCLOAK}/admin/master/console/#/{REALM}/events/admin-events", wait_until="networkidle")
+    page.goto(f"{console}#/{REALM}/events/admin-events", wait_until="networkidle")
     page.wait_for_timeout(5000)
     shot(page, "07-keycloak-admin-events")
 
@@ -93,7 +99,8 @@ def keycloak_admin(page):
 def summary(page):
     """A compact, always-readable table of the detections, rendered from the indexer."""
     alerts = search_alerts({"bool": {"must": [{"prefix": {"rule.id": "1002"}},
-                                               {"range": {"rule.level": {"gte": 5}}}]}}, size=500)
+                                               {"range": {"rule.level": {"gte": 5}}}],
+                                     "must_not": [{"term": {"data.kc_trigger_rule": "smoke"}}]}}, size=500)
     by_rule = {}
     for a in alerts:
         r = by_rule.setdefault(a["rule"]["id"], {"alert": a, "count": 0})
@@ -133,7 +140,7 @@ with sync_playwright() as p:
     summary(page)
     sso(page)
     discover(page)
-    keycloak_admin(page)
+    keycloak_console(page)
     browser.close()
 
 if errors:

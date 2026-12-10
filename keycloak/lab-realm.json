@@ -112,7 +112,8 @@
       "username": "alice", "enabled": true, "emailVerified": true,
       "firstName": "Alice", "lastName": "Admin", "email": "alice@itdr.lab",
       "credentials": [{ "type": "password", "value": "Alice-Lab-2026!", "temporary": false }],
-      "realmRoles": ["default-roles-lab", "soc-admin"]
+      "realmRoles": ["default-roles-lab", "soc-admin"],
+      "clientRoles": { "realm-management": ["view-users", "view-events", "view-realm", "view-clients"] }
     },
     {
       "username": "bob", "enabled": true, "emailVerified": true,

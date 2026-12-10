@@ -93,11 +93,11 @@ All screenshots are taken automatically by [`scripts/screenshots.py`](scripts/sc
 
 ![Keycloak login for the SIEM](docs/screenshots/02-keycloak-sso.png)
 
-**Keycloak detections in Wazuh**, viewed as `alice` (a `soc-admin` in Keycloak):
+**Keycloak detections in Wazuh** (level 8+), viewed as `alice` (a `soc-admin` in Keycloak):
 
 ![Keycloak detections](docs/screenshots/04-keycloak-detections.png)
 
-**Account takeover and the automated response:**
+**Account takeover and the automated response**, the timeline for 203.0.113.66: brute force, takeover, Wazuh disables `dave`, the attacker's next login bounces off a disabled account:
 
 ![Takeover and response](docs/screenshots/05-takeover-and-response.png)
 
@@ -134,7 +134,7 @@ python scripts/verify.py            # check every detection and the response fir
 | Service | URL | Login |
 |---|---|---|
 | Wazuh dashboard | https://localhost | **Log in with Keycloak**: `alice` / `Alice-Lab-2026!` (soc-admin) or `bob` / `Bob-Lab-2026!` (soc-analyst, read only). Break-glass: `admin` / `SecretPassword` |
-| Keycloak admin console | http://localhost:8080/admin | `admin` / `admin` |
+| Keycloak admin console | http://localhost:8080/admin | `admin` / `admin` (master). SOC view of the lab realm: http://localhost:8080/admin/lab/console as `alice` (read-only) |
 | Wazuh API | https://localhost:55000 | `wazuh-wui` / `MyS3cr37P450r.*-` |
 
 To reset the lab (including re-enabling `dave`): `docker compose down -v && docker compose up -d`.
