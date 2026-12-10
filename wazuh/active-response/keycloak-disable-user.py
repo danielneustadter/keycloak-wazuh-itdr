@@ -22,8 +22,15 @@ def audit(line: str) -> None:
         f.write(f"[keycloak-responder] {line}\n")
 
 
+FRONTEND_HOST = None
+
+
 def call(method, url, token=None, json_body=None, form=None):
     headers, body = {}, None
+    if FRONTEND_HOST:
+        # Keycloak validates admin API tokens against the URL it was reached on. The issuer is the
+        # browser-facing hostname, so present that host even though we connect over the docker network.
+        headers["Host"] = FRONTEND_HOST
     if form is not None:
         body = urllib.parse.urlencode(form).encode()
         headers["Content-Type"] = "application/x-www-form-urlencoded"
@@ -51,6 +58,8 @@ def main() -> None:
 
     with open(CONF_PATH, encoding="utf-8") as f:
         conf = json.load(f)
+    global FRONTEND_HOST
+    FRONTEND_HOST = conf.get("frontend_host")
     base, realm = conf["url"].rstrip("/"), conf["realm"]
     fields = f"action=disable_user user={user} realm={realm} rule={rule} srcip={srcip}"
 

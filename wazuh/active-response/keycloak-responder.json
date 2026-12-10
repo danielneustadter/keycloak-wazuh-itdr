@@ -1,5 +1,6 @@
 {
   "url": "http://keycloak:8080",
+  "frontend_host": "localhost:8080",
   "realm": "lab",
   "client_id": "wazuh-responder",
   "client_secret": "lab-wazuh-responder-secret",
