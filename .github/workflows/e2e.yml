@@ -42,7 +42,8 @@ jobs:
           echo '{"version":1,"command":"add","parameters":{"alert":{"rule":{"id":"smoke"},"data":{"srcuser":"no-such-user","srcip":"192.0.2.1"}}}}' \
             | docker compose exec -T wazuh.manager /var/ossec/active-response/bin/keycloak-disable-user.py
           docker compose exec -T wazuh.manager tail -n 1 /var/ossec/logs/active-responses.log
-          docker compose logs keycloak --since 2m | grep -iE "token|verif|unauthor|401|issuer" | grep -v "org.keycloak.events" | tail -n 20 || true
+          docker compose exec -T wazuh.manager tail -n 1 /var/ossec/logs/active-responses.log | grep -q "reason=user_not_found" \
+            || { docker compose logs keycloak --since 2m | grep -iE "token|verif|audience|401" | grep -v "org.keycloak.events" | tail -n 20; exit 1; }
 
       - name: Run attack simulations
         run: |
