@@ -1,0 +1,44 @@
+---
+# Keycloak realm roles arrive in the "roles" claim and are mapped as backend roles here.
+_meta:
+  type: "rolesmapping"
+  config_version: 2
+
+all_access:
+  reserved: false
+  backend_roles:
+    - "admin"
+    - "soc-admin"
+  description: "Internal admin and Keycloak soc-admin"
+
+readall:
+  reserved: false
+  backend_roles:
+    - "readall"
+    - "soc-analyst"
+
+kibana_user:
+  reserved: false
+  backend_roles:
+    - "kibanauser"
+    - "soc-analyst"
+
+kibana_server:
+  reserved: true
+  users:
+    - "kibanaserver"
+
+manage_snapshots:
+  reserved: false
+  backend_roles:
+    - "snapshotrestore"
+
+logstash:
+  reserved: false
+  backend_roles:
+    - "logstash"
+
+own_index:
+  reserved: false
+  users:
+    - "*"

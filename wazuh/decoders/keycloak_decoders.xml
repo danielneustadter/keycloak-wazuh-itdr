@@ -1,0 +1,112 @@
+<!--
+  Keycloak event decoders for Wazuh.
+
+  Input: lines written by Keycloak's jboss-logging event listener, e.g.
+    Dec 10 14:03:22 keycloak keycloak: [org.keycloak.events] WARN  type="LOGIN_ERROR", realmId="...",
+      realmName="lab", clientId="legacy-portal", userId="...", ipAddress="203.0.113.66",
+      error="invalid_user_credentials", auth_method="openid-connect", grant_type="password", username="dave"
+
+  Sibling decoders extract each key independently, so field order and optional keys don't matter.
+  Values are matched with or without quotes to tolerate Keycloak format changes.
+-->
+
+<decoder name="keycloak">
+  <program_name>^keycloak$</program_name>
+  <prematch type="pcre2">^\[org\.keycloak\.events\]</prematch>
+</decoder>
+
+<!-- User events -->
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\btype="?([A-Z_]+)</regex>
+  <order>kc_type</order>
+</decoder>
+
+<!-- Admin events -->
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\boperationType="?([A-Z_]+)</regex>
+  <order>kc_operation</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\bresourceType="?([A-Z_]+)</regex>
+  <order>kc_resource_type</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\bresourcePath="?([^",]*)</regex>
+  <order>kc_resource_path</order>
+</decoder>
+
+<!-- Common -->
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\brealmName="?([^",]*)</regex>
+  <order>kc_realm</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\brealmId="?([^",]*)</regex>
+  <order>kc_realm_id</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\bclientId="?([^",]*)</regex>
+  <order>kc_client</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\buserId="?([^",]*)</regex>
+  <order>kc_user_id</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\bipAddress="?([0-9a-fA-F.:]+)</regex>
+  <order>srcip</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\berror="?([^",]*)</regex>
+  <order>kc_error</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\busername="?([^",]*)</regex>
+  <order>srcuser</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\bgrant_type="?([^",]*)</regex>
+  <order>kc_grant_type</order>
+</decoder>
+
+<decoder name="keycloak-fields">
+  <parent>keycloak</parent>
+  <regex type="pcre2">\bauth_method="?([^",]*)</regex>
+  <order>kc_auth_method</order>
+</decoder>
+
+
+<!--
+  Audit lines written by the keycloak-disable-user active response:
+    [keycloak-responder] action=disable_user user=dave realm=lab rule=100213 srcip=203.0.113.66 result=success
+-->
+<decoder name="keycloak-responder">
+  <prematch type="pcre2">^\[keycloak-responder\] </prematch>
+</decoder>
+
+<decoder name="keycloak-responder-fields">
+  <parent>keycloak-responder</parent>
+  <regex type="pcre2">action=(\S+) user=(\S+) realm=(\S+) rule=(\S+) srcip=(\S+) result=(\S+)</regex>
+  <order>kc_action,dstuser,kc_realm,kc_trigger_rule,srcip,kc_result</order>
+</decoder>

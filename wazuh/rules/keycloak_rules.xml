@@ -1,0 +1,209 @@
+<!--
+  Keycloak identity threat detection rules for Wazuh.
+  Rule ID range: 100200-100299
+
+  Custom group names (keycloak_*) are used instead of Wazuh's generic
+  authentication_* groups on purpose, so the stock correlation rules
+  (e.g. 40111/40112) don't compete with the ones below.
+-->
+<group name="keycloak,identity,">
+
+  <rule id="100200" level="0">
+    <decoded_as>keycloak</decoded_as>
+    <description>Keycloak event.</description>
+  </rule>
+
+  <!-- ===================== User events ===================== -->
+
+  <rule id="100201" level="3">
+    <if_sid>100200</if_sid>
+    <field name="kc_type">^LOGIN$</field>
+    <description>Keycloak: $(srcuser) logged in to $(kc_client) from $(srcip).</description>
+    <group>keycloak_auth_success,pci_dss_10.2.5,gdpr_IV_32.2,</group>
+  </rule>
+
+  <rule id="100202" level="5">
+    <if_sid>100200</if_sid>
+    <field name="kc_type">^LOGIN_ERROR$</field>
+    <field name="kc_error">^invalid_user_credentials$</field>
+    <description>Keycloak: failed login for $(srcuser) from $(srcip) (wrong password).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>keycloak_auth_failed,pci_dss_10.2.4,pci_dss_10.2.5,gdpr_IV_35.7.d,</group>
+  </rule>
+
+  <rule id="100203" level="5">
+    <if_sid>100200</if_sid>
+    <field name="kc_type">^LOGIN_ERROR$</field>
+    <field name="kc_error">^user_not_found$</field>
+    <description>Keycloak: login attempt for unknown user $(srcuser) from $(srcip).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>keycloak_auth_failed,pci_dss_10.2.4,pci_dss_10.2.5,</group>
+  </rule>
+
+  <rule id="100204" level="7">
+    <if_sid>100200</if_sid>
+    <field name="kc_type">^LOGIN_ERROR$</field>
+    <field name="kc_error">^user_disabled$|^user_temporarily_disabled$</field>
+    <description>Keycloak: login attempt for disabled account $(srcuser) from $(srcip).</description>
+    <mitre>
+      <id>T1078.004</id>
+    </mitre>
+    <group>keycloak_auth_failed,pci_dss_10.2.4,</group>
+  </rule>
+
+  <rule id="100205" level="4">
+    <if_sid>100200</if_sid>
+    <field name="kc_type">^LOGIN_ERROR$</field>
+    <description>Keycloak: login error '$(kc_error)' for $(srcuser) from $(srcip).</description>
+    <group>keycloak_auth_failed,</group>
+  </rule>
+
+  <rule id="100206" level="4">
+    <if_sid>100200</if_sid>
+    <field name="kc_type">^UPDATE_PASSWORD$|^UPDATE_CREDENTIAL$|^RESET_PASSWORD$|^REMOVE_TOTP$|^REMOVE_CREDENTIAL$</field>
+    <description>Keycloak: credential change ($(kc_type)) for user $(kc_user_id) from $(srcip).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>keycloak_credential_change,pci_dss_10.2.5,</group>
+  </rule>
+
+  <rule id="100207" level="5">
+    <if_sid>100200</if_sid>
+    <field name="kc_type">^CLIENT_LOGIN_ERROR$</field>
+    <description>Keycloak: client credential failure for $(kc_client) from $(srcip).</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>keycloak_auth_failed,</group>
+  </rule>
+
+  <!-- ===================== Correlation ===================== -->
+
+  <rule id="100210" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>100202</if_matched_sid>
+    <same_srcip />
+    <same_srcuser />
+    <description>Keycloak: brute force against $(srcuser) from $(srcip) (8+ wrong passwords in 2 minutes).</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>keycloak_brute_force,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100211" level="10" frequency="6" timeframe="120">
+    <if_matched_sid>100202</if_matched_sid>
+    <same_srcip />
+    <different_srcuser />
+    <description>Keycloak: password spray from $(srcip) (6+ accounts with wrong passwords in 2 minutes).</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>keycloak_password_spray,pci_dss_11.4,</group>
+  </rule>
+
+  <rule id="100212" level="8" frequency="6" timeframe="120">
+    <if_matched_sid>100203</if_matched_sid>
+    <same_srcip />
+    <description>Keycloak: username enumeration from $(srcip) (6+ unknown usernames in 2 minutes).</description>
+    <mitre>
+      <id>T1589.003</id>
+    </mitre>
+    <group>keycloak_enumeration,</group>
+  </rule>
+
+  <rule id="100213" level="13" timeframe="300">
+    <if_sid>100201</if_sid>
+    <if_matched_sid>100210</if_matched_sid>
+    <same_srcip />
+    <description>Keycloak: $(srcuser) logged in from $(srcip) right after a brute force from the same IP. Likely account takeover.</description>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1078.004</id>
+    </mitre>
+    <group>keycloak_account_takeover,pci_dss_10.2.4,</group>
+  </rule>
+
+  <!-- ===================== Admin events ===================== -->
+
+  <rule id="100220" level="3">
+    <if_sid>100200</if_sid>
+    <field name="kc_operation">\w</field>
+    <description>Keycloak admin: $(kc_operation) $(kc_resource_type) $(kc_resource_path) from $(srcip).</description>
+    <group>keycloak_admin,pci_dss_10.2.2,</group>
+  </rule>
+
+  <rule id="100221" level="8">
+    <if_sid>100220</if_sid>
+    <field name="kc_operation">^CREATE$</field>
+    <field name="kc_resource_type">^USER$</field>
+    <description>Keycloak admin: new account created ($(kc_resource_path)) from $(srcip).</description>
+    <mitre>
+      <id>T1136.003</id>
+    </mitre>
+    <group>keycloak_admin,keycloak_persistence,</group>
+  </rule>
+
+  <rule id="100222" level="12">
+    <if_sid>100220</if_sid>
+    <field name="kc_operation">^CREATE$</field>
+    <field name="kc_resource_type">ROLE_MAPPING$</field>
+    <description>Keycloak admin: role granted ($(kc_resource_path)) from $(srcip). Review for privilege escalation.</description>
+    <mitre>
+      <id>T1098.003</id>
+    </mitre>
+    <group>keycloak_admin,keycloak_privilege_escalation,</group>
+  </rule>
+
+  <rule id="100223" level="10">
+    <if_sid>100220</if_sid>
+    <field name="kc_resource_path">client-secret$</field>
+    <description>Keycloak admin: client secret regenerated ($(kc_resource_path)) from $(srcip).</description>
+    <mitre>
+      <id>T1098.001</id>
+    </mitre>
+    <group>keycloak_admin,keycloak_persistence,</group>
+  </rule>
+
+  <rule id="100224" level="10">
+    <if_sid>100220</if_sid>
+    <field name="kc_operation">^UPDATE$</field>
+    <field name="kc_resource_type">^REALM$</field>
+    <description>Keycloak admin: realm security settings changed from $(srcip). Check brute force protection and event logging.</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>keycloak_admin,keycloak_defense_evasion,</group>
+  </rule>
+
+  <rule id="100225" level="8">
+    <if_sid>100220</if_sid>
+    <field name="kc_operation">^DELETE$</field>
+    <field name="kc_resource_type">^USER$</field>
+    <description>Keycloak admin: account deleted ($(kc_resource_path)) from $(srcip).</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+    <group>keycloak_admin,</group>
+  </rule>
+
+  <!-- ===================== Response audit ===================== -->
+
+  <rule id="100250" level="12">
+    <decoded_as>keycloak-responder</decoded_as>
+    <field name="kc_result">^success$</field>
+    <description>ITDR response: Keycloak account $(dstuser) disabled and sessions revoked (trigger rule $(kc_trigger_rule), attacker $(srcip)).</description>
+    <group>keycloak_response,active_response,</group>
+  </rule>
+
+  <rule id="100251" level="10">
+    <decoded_as>keycloak-responder</decoded_as>
+    <description>ITDR response FAILED for Keycloak account $(dstuser) (trigger rule $(kc_trigger_rule)). Disable it manually.</description>
+    <group>keycloak_response,active_response,</group>
+  </rule>
+
+</group>

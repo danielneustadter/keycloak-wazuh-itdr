@@ -1,0 +1,152 @@
+{
+  "realm": "lab",
+  "displayName": "ITDR Lab",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "eventsEnabled": true,
+  "eventsExpiration": 86400,
+  "eventsListeners": ["jboss-logging"],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 30,
+  "quickLoginCheckMilliSeconds": 0,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "roles": {
+    "realm": [
+      { "name": "soc-admin", "description": "SOC administrators: full access to the Wazuh dashboard" },
+      { "name": "soc-analyst", "description": "SOC analysts: read-only access to the Wazuh dashboard" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "wazuh-dashboard",
+      "name": "Wazuh Dashboard (SIEM)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "lab-wazuh-dashboard-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["https://localhost/*"],
+      "webOrigins": ["https://localhost"],
+      "attributes": { "post.logout.redirect.uris": "https://localhost/*" },
+      "protocolMappers": [
+        {
+          "name": "realm-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "legacy-portal",
+      "name": "Legacy Portal (password grant enabled)",
+      "description": "Deliberately weak: allows the resource owner password grant, the attack surface for the simulations.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:3000/*"]
+    },
+    {
+      "clientId": "payroll-api",
+      "name": "Payroll API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "lab-payroll-api-secret",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "wazuh-responder",
+      "name": "Wazuh Active Response",
+      "description": "Service account Wazuh uses to disable compromised accounts.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "lab-wazuh-responder-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-wazuh-responder",
+      "enabled": true,
+      "serviceAccountClientId": "wazuh-responder",
+      "clientRoles": { "realm-management": ["manage-users", "view-users"] }
+    },
+    {
+      "username": "service-account-payroll-api",
+      "enabled": true,
+      "serviceAccountClientId": "payroll-api"
+    },
+    {
+      "username": "alice", "enabled": true, "emailVerified": true,
+      "firstName": "Alice", "lastName": "Admin", "email": "alice@itdr.lab",
+      "credentials": [{ "type": "password", "value": "Alice-Lab-2026!", "temporary": false }],
+      "realmRoles": ["default-roles-lab", "soc-admin"]
+    },
+    {
+      "username": "bob", "enabled": true, "emailVerified": true,
+      "firstName": "Bob", "lastName": "Analyst", "email": "bob@itdr.lab",
+      "credentials": [{ "type": "password", "value": "Bob-Lab-2026!", "temporary": false }],
+      "realmRoles": ["default-roles-lab", "soc-analyst"]
+    },
+    {
+      "username": "carol", "enabled": true, "emailVerified": true,
+      "firstName": "Carol", "lastName": "Finance", "email": "carol@itdr.lab",
+      "credentials": [{ "type": "password", "value": "Carol-Lab-2026!", "temporary": false }],
+      "realmRoles": ["default-roles-lab"]
+    },
+    {
+      "username": "dave", "enabled": true, "emailVerified": true,
+      "firstName": "Dave", "lastName": "Sales", "email": "dave@itdr.lab",
+      "credentials": [{ "type": "password", "value": "Summer2026!", "temporary": false }],
+      "realmRoles": ["default-roles-lab"]
+    },
+    {
+      "username": "erin", "enabled": true, "emailVerified": true,
+      "firstName": "Erin", "lastName": "Engineering", "email": "erin@itdr.lab",
+      "credentials": [{ "type": "password", "value": "Erin-Lab-2026!", "temporary": false }],
+      "realmRoles": ["default-roles-lab"]
+    },
+    {
+      "username": "frank", "enabled": true, "emailVerified": true,
+      "firstName": "Frank", "lastName": "Support", "email": "frank@itdr.lab",
+      "credentials": [{ "type": "password", "value": "Frank-Lab-2026!", "temporary": false }],
+      "realmRoles": ["default-roles-lab"]
+    },
+    {
+      "username": "grace", "enabled": true, "emailVerified": true,
+      "firstName": "Grace", "lastName": "Legal", "email": "grace@itdr.lab",
+      "credentials": [{ "type": "password", "value": "Grace-Lab-2026!", "temporary": false }],
+      "realmRoles": ["default-roles-lab"]
+    },
+    {
+      "username": "heidi", "enabled": true, "emailVerified": true,
+      "firstName": "Heidi", "lastName": "HR", "email": "heidi@itdr.lab",
+      "credentials": [{ "type": "password", "value": "Heidi-Lab-2026!", "temporary": false }],
+      "realmRoles": ["default-roles-lab"]
+    }
+  ]
+}

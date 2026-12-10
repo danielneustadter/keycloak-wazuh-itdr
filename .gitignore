@@ -1,0 +1,5 @@
+config/wazuh_indexer_ssl_certs/
+logs/
+alerts-sample.json
+__pycache__/
+.venv/
